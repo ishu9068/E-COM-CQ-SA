@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Super Admin Dashboard</title>
+  <style>
+   * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: #f1f6fc;
+  color: #333;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+header {
+  background-color: #003366;
+  color: white;
+  padding: 15px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.logo {
+  font-size: 24px;
+  font-weight: bold;
+  color: #00d9ff;
+}
+
+nav {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+nav button {
+  background-color: white;
+  color: #003366;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.3s ease;
+}
+
+nav button:hover {
+  background-color: #cce0f5;
+}
+
+/* Message */
+#messageBox {
+  background-color: #d4edda;
+  color: #155724;
+  padding: 12px;
+  font-weight: 600;
+  text-align: center;
+  margin: 20px 30px;
+  border-radius: 8px;
+  display: none;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* Dashboard Cards */
+.dashboard-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 25px 30px 10px;
+}
+
+.dashboard-cards .card {
+  flex: 1;
+  min-width: 220px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  padding: 20px;
+  text-align: center;
+  transition: transform 0.2s ease;
+}
+
+.dashboard-cards .card:hover {
+  transform: translateY(-3px);
+}
+
+.dashboard-cards .card h3 {
+  color: #003366;
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+.dashboard-cards .card p {
+  font-size: 26px;
+  font-weight: bold;
+  color: #222;
+}
+
+/* Content Section */
+.container {
+  padding: 20px 30px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+/* Section Cards */
+.section {
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  padding: 20px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.section h2 {
+  font-size: 20px;
+  color: #003366;
+  margin-bottom: 15px;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 8px;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+}
+
+th, td {
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 15px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+th {
+  background-color: #f5f7fa;
+  color: #003366;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+td {
+  background-color: #fff;
+}
+
+.approve-btn,
+.delete-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  color: white;
+  transition: background 0.3s ease;
+}
+
+.approve-btn {
+  background-color: #28a745;
+}
+.approve-btn:hover {
+  background-color: #218838;
+}
+.delete-btn {
+  background-color: #dc3545;
+}
+.delete-btn:hover {
+  background-color: #c82333;
+}
+
+/* Scrollbars */
+.section::-webkit-scrollbar {
+  width: 8px;
+}
+.section::-webkit-scrollbar-thumb {
+  background-color: #ccc;
+  border-radius: 6px;
+}
+.section::-webkit-scrollbar-thumb:hover {
+  background-color: #999;
+}
+
+/* Footer */
+footer {
+  background-color: #003366;
+  color: white;
+  text-align: center;
+  padding: 14px;
+  margin-top: auto;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .dashboard-cards {
+    flex-direction: column;
+  }
+  table {
+    min-width: unset;
+  }
+}
+
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Online Mobile World - SuperAdmin</div>
+  <nav>
+    <button onclick="location.href='user-products.html'">user-products-view</button>
+    <button onclick="confirmLogout()">Logout</button>
+  </nav>
+</header>
+
+<div id="messageBox"></div>
+
+<div class="dashboard-cards">
+  <div class="card">
+    <h3>Total customer-Users</h3>
+    <p id="totalUsers">0</p>
+  </div>
+  <div class="card">
+    <h3>Total Sellers</h3>
+    <p id="totalSellers">0</p>
+  </div>
+  <div class="card">
+    <h3>Total Products</h3>
+    <p id="totalProducts">0</p>
+  </div>
+  <div class="card">
+    <h3>Total Orders</h3>
+    <p id="totalOrders">0</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="section">
+    <h2>📝 Pending Admin Approvals</h2>
+    <table id="pendingTable">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Action</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>👥 All Users</h2>
+    <table id="userTable">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>📦 All Products</h2>
+    <table id="productTable">
+      <thead>
+        <tr><th>Name</th><th>Price</th><th>Quantity</th><th>Seller</th><th>Action</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>📑 All Orders</h2>
+    <table id="orderTable">
+      <thead>
+        <tr><th>Order ID</th><th>Customer</th><th>Product</th><th>Seller</th><th>Status</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>© 2025 Online Mobile World | Super Admin Dashboard</footer>
+
+<script>
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "superadmin") {
+    window.location.href = "/index.html";
+  }
+
+  function confirmLogout() {
+    if (confirm("Are you sure you want to logout?")) {
+      localStorage.removeItem("user");
+      window.location.href = "index.html";
+    }
+  }
+
+  function showMessage(msg) {
+    const box = document.getElementById("messageBox");
+    box.innerText = msg;
+    box.style.display = "block";
+    setTimeout(() => box.style.display = "none", 3000);
+  }
+
+  async function fetchData() {
+    const [users, products, orders] = await Promise.all([
+      fetch("/users").then(res => res.json()),
+      fetch("/products").then(res => res.json()),
+      fetch("/orders").then(res => res.json()),
+    ]);
+
+    document.getElementById("totalUsers").textContent = users.filter(u => u.role === "user").length;
+    document.getElementById("totalSellers").textContent = users.filter(u => u.role === "admin").length;
+    document.getElementById("totalProducts").textContent = products.length;
+    document.getElementById("totalOrders").textContent = orders.length;
+
+    // Pending admins
+    const pendingAdmins = users.filter(u => u.role === "admin" && u.approved === false);
+    const pendingTable = document.querySelector("#pendingTable tbody");
+    pendingTable.innerHTML = "";
+    pendingAdmins.forEach(admin => {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${admin.name}</td>
+        <td>${admin.email}</td>
+        <td><button class="approve-btn" onclick="approve('${admin.email}')">Approve</button></td>`;
+      pendingTable.appendChild(row);
+    });
+
+    // All users
+    const userTable = document.querySelector("#userTable tbody");
+    userTable.innerHTML = "";
+    users.forEach(u => {
+      if (u.role === "superadmin") return;
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${u.name}</td>
+        <td>${u.email}</td>
+        <td>${u.role}</td>
+        <td>${u.role === "admin" ? (u.approved ? "Approved" : "Pending") : "-"}</td>
+        <td><button class="delete-btn" onclick="deleteUser('${u.email}')">Delete</button></td>`;
+      userTable.appendChild(row);
+    });
+
+    // Products
+    const productTable = document.querySelector("#productTable tbody");
+    productTable.innerHTML = "";
+    products.forEach(p => {
+      const seller = users.find(u => u.email === p.sellerEmail);
+      const sellerName = seller ? seller.name : "Unknown Seller";
+
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${p.name}</td>
+        <td>₹${p.price}</td>
+        <td>${p.quantity}</td>
+        <td>${sellerName}</td>
+        <td><button class="delete-btn" onclick="deleteProduct('${p.id}')">Delete</button></td>`;
+      productTable.appendChild(row);
+    });
+
+    // Orders
+    const orderTable = document.querySelector("#orderTable tbody");
+    orderTable.innerHTML = "";
+    orders.forEach(o => {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${o.id}</td>
+        <td>${o.customer}</td>
+        <td>${o.product}</td>
+        <td>${o.seller}</td>
+        <td>${o.status}</td>`;
+      orderTable.appendChild(row);
+    });
+  }
+
+  async function approve(email) {
+    const res = await fetch("/approve-admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+    if (res.ok) {
+      showMessage("✅ Admin approved");
+      fetchData();
+    }
+  }
+
+  async function deleteUser(email) {
+    if (!confirm("Are you sure you want to delete this user?")) return;
+    const res = await fetch("/delete-user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+    if (res.ok) {
+      showMessage("🗑️ User deleted");
+      fetchData();
+    }
+  }
+
+  async function deleteProduct(id) {
+    if (!confirm("Are you sure you want to delete this product?")) return;
+    const res = await fetch(`/products/${id}`, {
+      method: "DELETE"
+    });
+    if (res.ok) {
+      showMessage("🗑️ Product deleted");
+      fetchData();
+    } else {
+      showMessage("❌ Failed to delete product");
+    }
+  }
+
+  fetchData();
+</script>
+
+</body>
+</html>

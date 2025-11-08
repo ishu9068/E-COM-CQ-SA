@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cart - Online Mobile World</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to bottom, #f1f6fc, #d6e4f0);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #003366;
+      color: white;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      font-size: 24px;
+      font-weight: bold;
+      color: #00d9ff;
+    }
+    .nav-buttons button {
+      background: #00d9ff;
+      color: #003366;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+      margin-left: 10px;
+      cursor: pointer;
+    }
+    h2 {
+      text-align: center;
+      margin: 20px 0;
+      color: #003366;
+    }
+    #cartItems {
+      padding: 20px;
+      flex: 1;
+    }
+    .item {
+      background: white;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .item div {
+      flex: 1;
+      margin: 0 10px;
+    }
+    .item img {
+      width: 80px;
+      height: 80px;
+      object-fit: contain;
+    }
+    .qr-section {
+      text-align: center;
+      margin-top: 20px;
+    }
+    footer {
+      background: #003366;
+      text-align: center;
+      padding: 10px;
+      color: #eee;
+      font-size: 14px;
+    }
+    #total {
+      font-weight: bold;
+      font-size: 18px;
+      text-align: right;
+      margin: 10px 30px 0;
+    }
+
+    .qty-controls {
+  margin-top: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+.qty-controls span {
+  font-weight: bold;
+  font-size: 16px;
+}
+
+
+.qr-section button  , .item button {
+  background:#003366;
+  color: #ffffff;
+  border: none;
+  padding: 10px 25px;
+  border-radius: 7px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  transition: background 0.2s;
+}
+
+.qty-controls button {
+  padding: 4px 10px;
+  font-size: 16px;
+  font-weight: bold;
+  background-color: #003366;
+  color: #ffffff;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">Online Mobile World</div>
+    <div class="nav-buttons" id="nav"></div>
+  </header>
+
+  <h2>🛒 Your Cart</h2>
+  <div id="cartItems"></div>
+  <div id="total"></div>
+  <div class="qr-section">
+    <button onclick="window.location.href='index.html'">Back to Shopping</button>
+    <button onclick="generateQR()">Proceed to Pay</button>
+    <br /><br />
+    <div id="qrCode"></div>
+  </div>
+
+  <footer>
+    &copy; 2025 Online Mobile World. All rights reserved.
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+ <script>
+  const user = JSON.parse(localStorage.getItem("user"));
+  const cartItemsEl = document.getElementById("cartItems");
+  const totalEl = document.getElementById("total");
+  let cart = [];
+  const quantities = {};
+
+  if (user && (user.role === "admin" || user.role === "superadmin")) {
+    alert("Only customers can access the cart.");
+    location.href = "index.html";
+  }
+
+  function renderNavbar() {
+    const nav = document.getElementById("nav");
+    nav.innerHTML = "";
+
+    if (user) {
+      const nameBtn = document.createElement("button");
+      nameBtn.textContent = "👤 " + user.name;
+
+      const logoutBtn = document.createElement("button");
+      logoutBtn.textContent = "Logout";
+      logoutBtn.onclick = () => {
+        if (confirm("Are you sure you want to logout?")) {
+          localStorage.removeItem("user");
+          location.href = "index.html";
+        }
+      };
+
+      nav.appendChild(nameBtn);
+      nav.appendChild(logoutBtn);
+    } else {
+      const loginBtn = document.createElement("button");
+      loginBtn.textContent = "Login";
+      loginBtn.onclick = () => location.href = "login.html";
+
+      const signupBtn = document.createElement("button");
+      signupBtn.textContent = "Signup";
+      signupBtn.onclick = () => location.href = "signup.html";
+
+      nav.appendChild(loginBtn);
+      nav.appendChild(signupBtn);
+    }
+  }
+
+  async function loadCart() {
+    if (user) {
+      const res = await fetch(`/get-cart?email=${user.email}`);
+      const data = await res.json();
+      cart = data.cart || [];
+    } else {
+      cart = JSON.parse(localStorage.getItem("guestCart") || "[]");
+    }
+
+    // populate quantity map
+    cart.forEach(item => {
+      quantities[item.id] = item.quantity;
+    });
+
+    renderCart();
+  }
+
+  function renderCart() {
+    cartItemsEl.innerHTML = "";
+    let total = 0;
+
+    cart.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = `
+        <img src="/uploads/${item.image}" />
+        <div>
+          <strong>${item.name}</strong><br/>
+          Price: ₹${item.price}
+          <div class="qty-controls">
+            <button onclick='changeQty("${item.id}", -1)'>-</button>
+            <span id="qty-${item.id}">${quantities[item.id]}</span>
+            <button onclick='changeQty("${item.id}", 1)'>+</button>
+          </div>
+        </div>
+        <button onclick="removeItem('${item.id}') ">Remove</button>
+      `;
+      total += item.price * quantities[item.id];
+      cartItemsEl.appendChild(div);
+    });
+
+    totalEl.textContent = `Total: ₹${total}`;
+  }
+
+  async function changeQty(id, delta) {
+    if (!(id in quantities)) return;
+    quantities[id] += delta;
+
+    if (quantities[id] <= 0) {
+      return removeItem(id);
+    }
+
+    if (user) {
+      await updateBackendCart(user.email, id, quantities[id]);
+    } else {
+      const updatedCart = cart.map(item =>
+        item.id === id ? { ...item, quantity: quantities[id] } : item
+      );
+      localStorage.setItem("guestCart", JSON.stringify(updatedCart));
+    }
+
+    renderCart();
+  }
+
+  async function updateBackendCart(email, productId, quantity) {
+    try {
+      const res = await fetch("/update-cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: email, productId, quantity })
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        console.error("Backend cart update failed:", data.error);
+      }
+    } catch (err) {
+      console.error("Error updating cart:", err);
+    }
+  }
+
+  async function removeItem(id) {
+    cart = cart.filter(item => item.id !== id);
+    delete quantities[id];
+
+    if (user) {
+      await fetch("/cart", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: user.email, productId: id })
+      });
+    } else {
+      localStorage.setItem("guestCart", JSON.stringify(cart));
+    }
+
+    renderCart();
+  }
+
+  function generateQR() {
+    const qr = document.getElementById("qrCode");
+    qr.innerHTML = "";
+    QRCode.toCanvas("upi://pay?pa=ishupal@ybl&pn=OnlineMobileWorld&am=123", { width: 200 }, (err, canvas) => {
+      if (err) return console.error(err);
+      qr.appendChild(canvas);
+    });
+  }
+
+  renderNavbar();
+  loadCart();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Products - Admin (Seller)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to bottom, #f1f6fc, #ffffff);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #003366;
+      color: white;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      font-size: 24px;
+      font-weight: bold;
+      color: #00d9ff;
+    }
+    .nav-buttons button {
+      background: #00d9ff;
+      color: #003366;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+      margin-left: 10px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    h2 {
+      text-align: center;
+      margin: 20px 0;
+      color: #003366;
+    }
+    #productList {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 25px;
+      padding: 20px;
+      flex: 1;
+    }
+    .product {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    .product img {
+      width: 100%;
+      height: 180px;
+      object-fit: contain;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .product h3 { color: #003366; margin: 10px 0 5px; }
+    .product p { font-size: 14px; color: #666; }
+    .product strong { font-size: 18px; display: block; margin-top: 10px; color: #000; }
+
+    footer {
+      background: #003366;
+      text-align: center;
+      padding: 10px;
+      color: #eee;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">Online Mobile World</div>
+    <div class="nav-buttons" id="nav"></div>
+  </header>
+
+  <h2>Your Products</h2>
+  <div id="productList"></div>
+
+  <footer>
+    &copy; 2025 Online Mobile World. All rights reserved.
+  </footer>
+
+  <script>
+ const user = JSON.parse(localStorage.getItem("user"));
+
+if (!user || (user.role !== "admin" && user.role !== "superadmin")) {
+  alert("Access denied. Only admin (seller) or superadmin can view this page.");
+  location.href = "login.html";
+}
+
+function renderNavbar() {
+  const nav = document.getElementById("nav");
+  nav.innerHTML = "";
+
+  const userBtn = document.createElement("button");
+  userBtn.textContent = "👤 " + user.name;
+
+  const backBtn = document.createElement("button");
+  backBtn.textContent = "🔙 Back";
+  backBtn.onclick = () => history.back();
+
+  const logoutBtn = document.createElement("button");
+  logoutBtn.textContent = "Logout";
+  logoutBtn.onclick = () => {
+    localStorage.removeItem("user");
+    alert("Logged out successfully");
+    location.href = "login.html";
+  };
+
+  nav.appendChild(userBtn);
+  nav.appendChild(backBtn);
+  nav.appendChild(logoutBtn);
+}
+
+async function getVisibleProducts(products) {
+  if (user.role === "superadmin") {
+    // Show all products added by admins
+    return products.filter(p => p.sellerEmail); // assuming admin products have sellerEmail
+  } else {
+    // Show only products added by this admin
+    return products.filter(p => p.sellerEmail === user.email);
+  }
+}
+
+async function loadProducts() {
+  const res = await fetch("/products");
+  const products = await res.json();
+
+  const visibleProducts = await getVisibleProducts(products);
+
+  const container = document.getElementById("productList");
+  container.innerHTML = '';
+
+  if (visibleProducts.length === 0) {
+    container.innerHTML = `<p style="text-align:center;width:100%;">No products found</p>`;
+    return;
+  }
+
+  visibleProducts.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "product";
+    div.innerHTML = `
+      <img src="/uploads/${p.image}" alt="${p.name}" />
+      <h3>${p.name}</h3>
+      <p>${p.description}</p>
+      <strong>₹${p.price}</strong>
+    `;
+    container.appendChild(div);
+  });
+}
+
+renderNavbar();
+loadProducts();
+
+  </script>
+</body>
+</html>

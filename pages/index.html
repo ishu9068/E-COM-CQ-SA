@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Online Mobile World</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background: linear-gradient(to bottom, #f1f6fc, #d6e4f0);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        background: #003366;
+        color: white;
+        padding: 15px 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+      }
+      .logo {
+        font-size: 24px;
+        font-weight: bold;
+        color: #00d9ff;
+      }
+      .nav-buttons button {
+        background: #00d9ff;
+        color: #003366;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 5px;
+        margin-left: 10px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      h2 {
+        text-align: center;
+        margin: 20px 0;
+        color: #003366;
+      }
+      #productList {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 25px;
+        padding: 20px;
+        flex: 1;
+      }
+      .product {
+        background: #ffffff;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        text-align: center;
+      }
+      .product img {
+        width: 100%;
+        height: 180px;
+        object-fit: contain;
+        border-radius: 8px;
+        margin-bottom: 10px;
+      }
+      .product h3 {
+        color: #003366;
+        margin: 10px 0 5px;
+      }
+      .product p {
+        font-size: 14px;
+        color: #666;
+      }
+      .product strong {
+        font-size: 18px;
+        display: block;
+        margin-top: 10px;
+        color: #000;
+      }
+      .product button {
+        margin-top: 10px;
+        padding: 6px 12px;
+        background: #003366;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        margin-right: 5px;
+      }
+      .product button:hover {
+        background-color: #0055aa;
+      }
+      .quantity-controls {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .quantity-controls button {
+        padding: 4px 10px;
+      }
+      footer {
+        background: #003366;
+        text-align: center;
+        padding: 10px;
+        color: #eee;
+        font-size: 14px;
+      }
+
+      #messageBox {
+        background-color: #d9edf7;
+        color: #31708f;
+        padding: 10px;
+        text-align: center;
+        display: none;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">Online Mobile World</div>
+      <div class="nav-buttons" id="nav"></div>
+    </header>
+
+    <div id="messageBox"></div>
+    <h2>Available Products</h2>
+    <div id="productList"></div>
+
+    <footer>&copy; 2025 Online Mobile World. All rights reserved.</footer>
+
+    <script>
+      const user = JSON.parse(localStorage.getItem("user"));
+      const quantities = {};
+
+      if (user) {
+        if (user.role === "admin") location.href = "admin.html";
+        else if (user.role === "superadmin") location.href = "superadmin.html";
+      }
+
+      function showMessage(msg, duration = 3000) {
+        const box = document.getElementById("messageBox");
+        box.innerText = msg;
+        box.style.display = "block";
+        setTimeout(() => {
+          box.style.display = "none";
+        }, duration);
+      }
+
+      function renderNavbar() {
+        const nav = document.getElementById("nav");
+        nav.innerHTML = "";
+
+        if (user) {
+          const userBtn = document.createElement("button");
+          userBtn.textContent = "👤 " + user.name;
+
+          const cartBtn = document.createElement("button");
+          cartBtn.textContent = "🛒 Cart";
+          cartBtn.onclick = () => (location.href = "/cart.html");
+
+          const logoutBtn = document.createElement("button");
+          logoutBtn.textContent = "Logout";
+          logoutBtn.onclick = () => {
+            if (!confirm("Are you sure you want to logout?")) return;
+            localStorage.removeItem("user");
+            showMessage("Logged out successfully");
+            location.reload();
+          };
+
+          nav.appendChild(userBtn);
+          if (user.role === "user") nav.appendChild(cartBtn);
+          nav.appendChild(logoutBtn);
+        } else {
+          const loginBtn = document.createElement("button");
+          loginBtn.textContent = "Login";
+          loginBtn.onclick = () => (location.href = "/login.html");
+
+          const signupBtn = document.createElement("button");
+          signupBtn.textContent = "Signup";
+          signupBtn.onclick = () => (location.href = "/signup.html");
+
+          nav.appendChild(loginBtn);
+          nav.appendChild(signupBtn);
+        }
+      }
+
+      let allProducts = [];
+
+      async function loadProducts() {
+        const res = await fetch("/products");
+        allProducts = await res.json();
+
+        // Load user's cart if logged in
+        let cartItems = [];
+        if (user && user.role === "user") {
+          const cartRes = await fetch(`/get-cart?email=${user.email}`);
+          const cartData = await cartRes.json();
+          cartItems = cartData.cart || [];
+        }
+
+        // Set quantities from cart
+        cartItems.forEach((item) => {
+          quantities[item.id] = item.quantity;
+        });
+
+        // Render products
+        const container = document.getElementById("productList");
+        container.innerHTML = "";
+        allProducts.forEach((p) => {
+          const productId = p._id || p.id;
+          if (!(p.id in quantities)) quantities[p.id] = 0;
+
+          const div = document.createElement("div");
+          div.className = "product";
+          div.id = `product-${p.id}`;
+          div.innerHTML = `
+          <img src="/uploads/${p.image}" alt="${p.name}" />
+         <h3>${p.name}</h3>
+             <p>${p.description}</p>
+          <strong>₹${p.price}</strong>
+         <div id="action-${p.id}"></div>
+             <button onclick='buyNow(${JSON.stringify(p)})'>Buy Now</button>
+            `;
+          container.appendChild(div);
+          updateProductUI(p.id);
+        });
+      }
+
+      function updateProductUI(productId) {
+        const qty = quantities[productId] || 0;
+        const container = document.getElementById(`action-${productId}`);
+        container.innerHTML = "";
+
+        if (qty > 0) {
+          const controls = document.createElement("div");
+          controls.className = "quantity-controls";
+          controls.innerHTML = `
+      <button onclick="changeQuantity('${productId}', -1)">-</button>
+      <span id="qty-${productId}">${qty}</span>
+      <button onclick="changeQuantity('${productId}', 1)">+</button>
+    `;
+          container.appendChild(controls);
+        } else {
+          const btn = document.createElement("button");
+          btn.textContent = "Add to Cart";
+          btn.onclick = () => addToCart(productId);
+          container.appendChild(btn);
+        }
+      }
+
+      function changeQuantity(productId, delta) {
+        const oldQty = quantities[productId] || 0;
+        const newQty = Math.max(0, oldQty + delta);
+        quantities[productId] = newQty;
+        updateProductUI(productId);
+
+        const user = JSON.parse(localStorage.getItem("user"));
+        if (user && user.role === "user") {
+          updateBackendCart(user.email, productId, newQty);
+        } else {
+          const cart = JSON.parse(localStorage.getItem("guestCart") || "[]");
+          const updated = cart.map((item) =>
+            item.id === productId ? { ...item, quantity: newQty } : item
+          );
+          localStorage.setItem("guestCart", JSON.stringify(updated));
+        }
+      }
+
+      function updateBackendCart(email, productId, quantity) {
+        fetch("/update-cart", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: email, productId, quantity }),
+        }).catch((err) => console.error("Error updating cart:", err));
+      }
+
+      function addToCart(productId) {
+        quantities[productId] = 1;
+        updateProductUI(productId);
+
+        const user = JSON.parse(localStorage.getItem("user"));
+        if (user && user.role === "user") {
+          fetch("/cart", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: user.email,
+              productId,
+              quantity: 1,
+            }),
+          });
+        } else {
+          const cart = JSON.parse(localStorage.getItem("guestCart") || "[]");
+          cart.push({ id: productId, quantity: 1 });
+          localStorage.setItem("guestCart", JSON.stringify(cart));
+        }
+      }
+
+      async function buyNow(product) {
+        if (!user || user.role !== "user") {
+          showMessage("Please login as a customer to buy.");
+          return;
+        }
+
+        const order = {
+          customer: user.email,
+          product: product.name,
+          seller: product.sellerEmail || null,
+          status: "Placed",
+          id: Date.now().toString(),
+        };
+
+        const res = await fetch("/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(order),
+        });
+
+        if (res.ok) {
+          showMessage("Order placed successfully!");
+        } else {
+          showMessage("Order failed!");
+        }
+      }
+
+      renderNavbar();
+      loadProducts();
+    </script>
+  </body>
+</html>
